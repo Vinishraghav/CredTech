@@ -1,0 +1,1 @@
+{"feature_columns": ["Volume", "ret_1d", "ret_7d", "ret_30d", "vol_30d", "news_count", "news_sentiment_mean", "negative_news_count", "event_debt_count", "event_warning_count", "event_executive_count", "event_supply_count", "net_debt", "leverage", "equity_ratio", "score_target"]}

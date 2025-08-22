@@ -1,0 +1,5 @@
+date,ticker,Close,ret_1d,ret_7d,ret_30d,vol_30d,news_count,negative_news_count,news_sentiment_mean,leverage,equity_ratio
+2024-06-01,AAPL,165,0.002,,,-0.01,1,0,0.2,1.2,0.45
+2024-06-02,AAPL,166,0.003,,,0.012,0,0,0.0,1.2,0.45
+2024-06-03,AAPL,167,-0.001,,,0.013,2,1,-0.3,1.25,0.44
+

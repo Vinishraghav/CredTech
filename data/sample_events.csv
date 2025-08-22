@@ -1,0 +1,4 @@
+published,title,link,ticker,sentiment,event_category,event_severity
+2024-06-02,Apple announces bond issuance for refinancing,https://example.com/aapl-debt,AAPL,-0.1,debt,-0.1
+2024-06-03,Apple CEO addresses supply chain improvements,https://example.com/aapl-supply,AAPL,0.2,supply,0.2
+

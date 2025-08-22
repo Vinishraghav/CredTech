@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Credit Intelligence Platform - Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/recharts/umd/Recharts.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-gray-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, AreaChart } = Recharts;
+
+        // Mock data
+        const mockData = {
+            issuers: ["AAPL", "MSFT", "TSLA"],
+            scoreData: {
+                predicted: 0.75,
+                top_features: [
+                    { feature: "ret_7d", contribution: 0.15 },
+                    { feature: "vol_30d", contribution: -0.08 },
+                    { feature: "news_sentiment_mean", contribution: 0.05 },
+                    { feature: "leverage", contribution: -0.03 },
+                    { feature: "equity_ratio", contribution: 0.02 }
+                ]
+            },
+            timeseriesData: Array.from({ length: 30 }, (_, i) => ({
+                date: `2024-01-${String(i + 1).padStart(2, '0')}`,
+                score: 0.5 + (i * 0.01) + (0.1 * (i % 7 === 0 ? 1 : 0))
+            })),
+            events: [
+                { title: "Positive earnings report", date: "2024-01-15", sentiment: 0.8 },
+                { title: "Market analyst upgrade", date: "2024-01-14", sentiment: 0.6 },
+                { title: "New product launch", date: "2024-01-13", sentiment: 0.4 }
+            ],
+            alerts: [
+                { ticker: "AAPL", date: "2024-01-15", delta: 0.08 },
+                { ticker: "MSFT", date: "2024-01-14", delta: 0.06 }
+            ]
+        };
+
+        function ScoreChart({ data }) {
+            return (
+                <div className="w-full h-80">
+                    <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={data} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                            <defs>
+                                <linearGradient id="scoreGradient" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
+                                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.1}/>
+                                </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+                            <XAxis stroke="#6b7280" fontSize={12} tickLine={false} axisLine={false} />
+                            <YAxis stroke="#6b7280" fontSize={12} tickLine={false} axisLine={false} />
+                            <Tooltip />
+                            <Area
+                                type="monotone"
+                                dataKey="score"
+                                stroke="#3b82f6"
+                                strokeWidth={2}
+                                fill="url(#scoreGradient)"
+                                dot={{ fill: '#3b82f6', strokeWidth: 2, r: 4 }}
+                            />
+                        </AreaChart>
+                    </ResponsiveContainer>
+                </div>
+            );
+        }
+
+        function FeatureBar({ data }) {
+            const maxAbsValue = Math.max(...data.map(item => Math.abs(item.contribution || 0)));
+            
+            return (
+                <div className="space-y-4">
+                    {data.map((item, index) => {
+                        const contribution = item.contribution || 0;
+                        const percentage = maxAbsValue > 0 ? (Math.abs(contribution) / maxAbsValue) * 100 : 0;
+                        const isPositive = contribution > 0;
+                        
+                        return (
+                            <div key={index} className="flex items-center space-x-4">
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-center justify-between mb-1">
+                                        <span className="text-sm font-medium text-gray-900">
+                                            {item.feature.replace(/_/g, ' ')}
+                                        </span>
+                                        <span className={`text-sm font-semibold ${contribution > 0 ? 'text-green-700' : 'text-red-700'}`}>
+                                            {contribution > 0 ? '+' : ''}{contribution.toFixed(3)}
+                                        </span>
+                                    </div>
+                                    <div className="w-full bg-gray-200 rounded-full h-2">
+                                        <div
+                                            className={`h-2 rounded-full transition-all duration-300 ${contribution > 0 ? 'bg-green-500' : 'bg-red-500'}`}
+                                            style={{ width: `${percentage}%` }}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            );
+        }
+
+        function App() {
+            const [selectedTicker, setSelectedTicker] = useState("AAPL");
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+                    {/* Header */}
+                    <header className="bg-white shadow-sm border-b border-gray-200">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="flex justify-between items-center py-6">
+                                <div className="flex items-center space-x-3">
+                                    <div className="w-10 h-10 bg-gradient-to-r from-blue-600 to-blue-800 rounded-lg flex items-center justify-center">
+                                        <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-blue-800 bg-clip-text text-transparent">
+                                            Credit Intelligence Platform
+                                        </h1>
+                                        <p className="text-sm text-gray-600">Real-time explainable credit analysis</p>
+                                    </div>
+                                </div>
+                                
+                                <div className="flex items-center space-x-4">
+                                    <select
+                                        value={selectedTicker}
+                                        onChange={(e) => setSelectedTicker(e.target.value)}
+                                        className="block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                                    >
+                                        {mockData.issuers.map(issuer => (
+                                            <option key={issuer} value={issuer}>{issuer}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Main Content */}
+                    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            {/* Left Column - Main Charts */}
+                            <div className="lg:col-span-2 space-y-6">
+                                {/* Score Overview Card */}
+                                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h2 className="text-xl font-semibold text-gray-900">Credit Score Overview</h2>
+                                        <div className="flex items-center space-x-2">
+                                            <span className="text-sm text-gray-600">Current Score:</span>
+                                            <span className="text-2xl font-bold text-blue-600">
+                                                {mockData.scoreData.predicted.toFixed(2)}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <ScoreChart data={mockData.timeseriesData} />
+                                </div>
+
+                                {/* Features Analysis */}
+                                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                                    <h2 className="text-xl font-semibold text-gray-900 mb-4">Feature Contributions</h2>
+                                    <FeatureBar data={mockData.scoreData.top_features} />
+                                </div>
+                            </div>
+
+                            {/* Right Column - Sidebar */}
+                            <div className="space-y-6">
+                                {/* Events Timeline */}
+                                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                                    <h2 className="text-xl font-semibold text-gray-900 mb-4">Recent Events</h2>
+                                    <div className="space-y-4">
+                                        {mockData.events.map((event, idx) => (
+                                            <div key={idx} className="relative pl-8 pb-4 border-l-2 border-gray-200 last:border-l-0">
+                                                <div className="absolute left-0 top-0 w-3 h-3 bg-blue-500 rounded-full -ml-1.5"></div>
+                                                <div className="bg-gray-50 rounded-lg border border-gray-200 p-4">
+                                                    <div className="flex items-start justify-between mb-2">
+                                                        <span className="text-xs text-gray-500 font-medium">{event.date}</span>
+                                                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                                            {event.sentiment.toFixed(2)}
+                                                        </span>
+                                                    </div>
+                                                    <h4 className="text-sm font-medium text-gray-900">{event.title}</h4>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Alerts */}
+                                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                                    <h2 className="text-xl font-semibold text-gray-900 mb-4">Market Alerts</h2>
+                                    <div className="space-y-3">
+                                        {mockData.alerts.map((alert, idx) => (
+                                            <div key={idx} className="flex items-center space-x-3 p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                                                <div className="flex-shrink-0">
+                                                    <svg className="h-5 w-5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                                                    </svg>
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-sm font-medium text-yellow-800">{alert.ticker}</p>
+                                                    <p className="text-sm text-yellow-700">Significant change detected</p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
