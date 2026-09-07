@@ -1,18 +1,17 @@
 # Credit Risk Intelligence Platform
 
-A lightweight credit risk assessment platform that combines traditional financial metrics with alternative data sources to provide explainable credit intelligence.
+An explainable credit risk assessment platform combining market data and news sentiment with ML scoring, visual analytics, and an interactive dashboard.
 
 ## Features
 
-- **Real-time Credit Scoring**: ML-powered credit risk assessment using multiple data sources
-- **Explainable AI**: SHAP-based feature importance and contribution analysis
-- **Multi-source Data Integration**: 
-  - Yahoo Finance market data
-  - SEC Edgar company filings
-  - Reuters news sentiment analysis
-- **Interactive Dashboard**: Clean HTML/CSS/JS UI with Bootstrap and Chart.js
-- **Agency Rating Comparison**: Compare model predictions with traditional rating agencies
-- **Event Timeline**: Track significant events and their impact on credit risk
+- **Real-time Credit Scoring**: Ensemble ML (Random Forest + Gradient Boosting)
+- **Explainable AI**: SHAP-based feature importance and per-feature contributions
+- **Data Integration**:
+  - Yahoo Finance market data (prices, returns, volatility)
+  - Financial news sentiment via VADER from RSS feeds
+- **Interactive Dashboard**: Bootstrap + Chart.js with SPA routing
+- **Agency Rating Comparison**: Compare model outputs vs agency scales
+- **Theming**: Money theme with Mulberry accent and Deep Mulberry headings
 
 ## Architecture
 
@@ -21,8 +20,8 @@ A lightweight credit risk assessment platform that combines traditional financia
 │   Data Sources  │    │   Backend API   │    │   Frontend UI   │
 │                 │    │                 │    │                 │
 │ • Yahoo Finance │────│ • FastAPI       │────│ • HTML/CSS/JS   │
-│ • SEC Edgar     │    │ • ML Pipeline   │    │ • Bootstrap     │
-│ • Reuters RSS   │    │ • SHAP Explain  │    │ • Chart.js      │
+│ • RSS Feeds     │    │ • ML Ensemble   │    │ • Bootstrap     │
+│ • VADER         │    │ • SHAP Explain  │    │ • Chart.js      │
 └─────────────────┘    └─────────────────┘    └─────────────────┘
 ```
 
@@ -37,7 +36,7 @@ A lightweight credit risk assessment platform that combines traditional financia
 
 1. **Clone the repository**
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/Vinishraghav/CredTech.git
    cd CredTech
    ```
 
@@ -49,6 +48,10 @@ A lightweight credit risk assessment platform that combines traditional financia
 
 3. **Start the backend**
    ```bash
+   # Option A (recommended): project root helper
+   python start_app.py
+
+   # Option B: manual
    cd backend
    pip install -r requirements.txt
    uvicorn app.api:app --reload
@@ -56,22 +59,21 @@ A lightweight credit risk assessment platform that combines traditional financia
 
 4. **Open the frontend**
    - Open `frontend/index.html` in your browser
-   - Or serve it locally: `python -m http.server 3000` (from frontend directory)
+   - Or serve it locally (from `frontend/`): `python -m http.server 3000`
 
 5. **Access the application**
    - Frontend: http://localhost:3000 (or file:// path)
    - Backend API: http://localhost:8000
-   - API Documentation: http://localhost:8000/docs
+   - API Docs (Swagger): http://localhost:8000/docs
 
 ## API Endpoints
 
-### Core Endpoints
+### Core Endpoints (sample)
 - `GET /issuers` - List available tickers
 - `GET /score/{ticker}` - Get credit score and top features
 - `GET /scores/{ticker}/timeseries` - Historical score data
 - `GET /features/{ticker}/timeseries` - Feature time series
 - `GET /events/{ticker}` - Recent events and news
-- `GET /alerts` - System alerts and notifications
 - `GET /ratings/{ticker}` - Agency rating information
 
 ### Example Response
@@ -94,13 +96,7 @@ A lightweight credit risk assessment platform that combines traditional financia
 - Trading volumes
 - Market capitalization
 
-### Company Fundamentals (SEC Edgar)
-- Financial statements
-- Balance sheet ratios
-- Income statement metrics
-- Cash flow indicators
-
-### News & Sentiment (Reuters RSS)
+### News & Sentiment (RSS + VADER)
 - News articles and headlines
 - VADER sentiment analysis
 - Event categorization
@@ -108,11 +104,11 @@ A lightweight credit risk assessment platform that combines traditional financia
 
 ## ML Pipeline
 
-1. **Data Collection**: Automated fetching from multiple sources
-2. **Feature Engineering**: 50+ financial and alternative features
-3. **Model Training**: Ensemble methods with cross-validation
+1. **Data Collection**: Automated fetching from Yahoo Finance and RSS feeds
+2. **Feature Engineering**: Financial and sentiment features
+3. **Model Training**: Ensemble (RandomForest + GradientBoosting)
 4. **Explainability**: SHAP values for feature importance
-5. **Monitoring**: Continuous model performance tracking
+5. **Monitoring**: Basic performance checks and logs
 
 ## Deployment
 
@@ -134,7 +130,7 @@ A lightweight credit risk assessment platform that combines traditional financia
 ### Frontend Deployment (Netlify/Vercel/GitHub Pages)
 
 1. **Update API URL**
-   - Edit `frontend/script.js`
+   - Edit `frontend/js/api.js`
    - Change `API_BASE_URL` to your deployed backend URL
 
 2. **Deploy to Netlify**
@@ -155,28 +151,34 @@ SEC_USER_AGENT=your-email@company.com
 REFRESH_MINUTES=30
 ```
 
-For frontend deployment, update the API URL in `script.js`:
+For frontend deployment, update the API URL in `frontend/js/api.js`:
 ```javascript
-const API_BASE_URL = 'https://your-backend-url.onrender.com';
+export const API_BASE_URL = 'https://your-backend-url.onrender.com';
 ```
 
 ## Project Structure
 
 ```
 CredTech/
-├── backend/                 # FastAPI backend
+├── backend/                      # FastAPI backend
 │   ├── app/
-│   │   ├── api.py          # Main API endpoints
-│   │   ├── config.py       # Configuration
-│   │   └── ...             # Other modules
-│   └── requirements.txt    # Python dependencies
-├── frontend/               # Static frontend
-│   ├── index.html         # Main HTML file
-│   ├── style.css          # Custom styles
-│   └── script.js          # JavaScript logic
-├── data/                  # Data storage
-├── .env.example          # Environment template
-└── README.md             # This file
+│   │   ├── api.py               # Main API endpoints
+│   │   ├── data_fetcher.py      # Yahoo Finance integration
+│   │   ├── ml_model.py          # Ensemble model + SHAP
+│   │   └── ...                  # Other modules
+│   └── requirements.txt         # Python dependencies
+├── frontend/                     # Static frontend
+│   ├── index.html               # Shell (sidebar + routed view)
+│   ├── style.css                # Custom styles & themes
+│   └── js/
+│       ├── api.js               # API client (API_BASE_URL here)
+│       ├── router.js            # SPA router
+│       └── views/               # View modules (dashboard, analytics, ...)
+├── data/                         # Sample data for demos
+├── start_app.py                  # Helper to start backend
+├── netlify.toml                  # Frontend deploy config
+├── .env.example                  # Environment template
+└── README.md                     # This file
 ```
 
 ## Contributing

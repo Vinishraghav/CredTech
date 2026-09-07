@@ -108,6 +108,17 @@ window.showLoading = showLoading;
             // noop
         }
     }, 4000);
+
+    // Inject handcrafted site credit (once per page)
+    try {
+        if (!document.querySelector('.site-credit')) {
+            const credit = document.createElement('div');
+            credit.className = 'site-credit text-muted';
+            credit.innerHTML = '<small>© 2025 Vinish Raghav — Handcrafted web app (no AI-generated site builder).</small>';
+            const mount = document.querySelector('.main-content') || document.body;
+            mount.appendChild(credit);
+        }
+    } catch (_) { /* no-op */ }
 });
 
 // Initialize router
@@ -331,6 +342,51 @@ function showError(message) {
     console.error(message);
     // You could show a toast or alert here
     alert(message);
+}
+
+// Toast helper (Bootstrap 5 toast with graceful fallback)
+function showToast(message, type = 'info', options = {}) {
+    try {
+        const delay = options.delay ?? 2500;
+        // Ensure container exists
+        let container = document.getElementById('toast-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'toast-container';
+            container.className = 'position-fixed bottom-0 end-0 p-3';
+            container.style.zIndex = '1080';
+            document.body.appendChild(container);
+        }
+
+        // Build toast element
+        const toast = document.createElement('div');
+        const bg = ['primary','secondary','success','danger','warning','info','light','dark'].includes(type) ? type : 'info';
+        toast.className = `toast align-items-center text-bg-${bg} border-0`;
+        toast.setAttribute('role', 'alert');
+        toast.setAttribute('aria-live', 'assertive');
+        toast.setAttribute('aria-atomic', 'true');
+        toast.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body">${message}</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>`;
+        container.appendChild(toast);
+
+        // Use Bootstrap Toast if available
+        if (window.bootstrap && window.bootstrap.Toast) {
+            const inst = window.bootstrap.Toast.getOrCreateInstance(toast, { delay, autohide: true });
+            inst.show();
+            // Cleanup node after it hides
+            toast.addEventListener('hidden.bs.toast', () => toast.remove());
+        } else {
+            // Fallback
+            setTimeout(() => toast.remove(), delay);
+            alert(message);
+        }
+    } catch (e) {
+        // Ultimate fallback
+        alert(message);
+    }
 }
 
 // Global error handler to ensure spinner is hidden on unexpected errors
